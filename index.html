@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>IoTBench · 工业物联网工程师免费在线工具箱（Modbus CRC16 / 点位表转Node-RED / 4G 5G频段 / APN速查）</title>
+  <meta name="description" content="纯前端离线可用的工业物联网工程师工具箱：Modbus RTU/TCP 帧构建与 CRC16 校验解析（支持 ABCD/CDAB/BADC/DCBA）、Excel 点位表批量转 JSON 与 Node-RED Flow、中国及全球 4G/5G 频段与天线选型速查、FSPL 路径损耗、公共 APN 查询与 RS485 T3.5 / 供电线损估算。" />
+  <meta name="keywords" content="Modbus CRC16在线计算,Modbus帧解析,Float32 ABCD CDAB,点位表转Node-RED,点位表转JSON,4G 5G频段表,天线选型,物联网APN速查,RS485 T3.5,工业物联网工具" />
+  <meta name="robots" content="index,follow" />
+  <meta property="og:title" content="IoTBench · 工业物联网工程师在线工具箱" />
+  <meta property="og:description" content="Modbus CRC16 & 字节序解析、点位表转 JSON/Node-RED、4G/5G 频段与天线选型、APN 速查、RS485 与线缆压降估算。数据全部在浏览器本地计算，不上传服务器。" />
+  <meta property="og:type" content="website" />
+  <link rel="stylesheet" href="style.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "IoTBench 工业物联网工程师在线工具箱",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Web Browser",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" },
+    "featureList": [
+      "Modbus RTU/TCP 帧构建与 CRC16 校验解析",
+      "Modbus 点位表批量转 JSON 与 Node-RED Flow",
+      "4G/5G 频段与天线选型速查及 FSPL 计算",
+      "全球公共物联网 APN 速查",
+      "RS485 波特率帧时长 T1.5/T3.5 与直流压降估算"
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">IB</div>
+        <div>
+          <div class="brand-name">IoTBench <span class="badge">纯前端 · 离线可用</span></div>
+          <div class="brand-sub">工业物联网工程师在线工具箱（依据 3GPP / Modbus / IEEE 公开标准）</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="privacy-pill" title="所有计算均在浏览器本地完成，不会向服务器发送任何点位表或报文数据">🔒 本地计算 · 零上传</span>
+        <button id="themeToggle" class="btn btn-ghost" type="button" aria-label="切换主题">🌓</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabbar" aria-label="工具导航">
+    <div class="container tabbar-inner">
+      <button class="tab active" data-tab="modbus" type="button">① Modbus CRC16 & 帧解析</button>
+      <button class="tab" data-tab="mapper" type="button">② 点位表转 JSON / Node-RED</button>
+      <button class="tab" data-tab="bands" type="button">③ 4G/5G 频段 & 天线选型</button>
+      <button class="tab" data-tab="apn" type="button">④ 公共 APN 速查</button>
+      <button class="tab" data-tab="rs485" type="button">⑤ RS485 T3.5 & 压降估算</button>
+    </div>
+  </nav>
+
+  <main class="container main">
+    <!-- TOOL 1: Modbus CRC16 & Frame Parser -->
+    <section id="panel-modbus" class="panel active" aria-label="Modbus CRC16 与帧解析">
+      <div class="panel-head">
+        <h1>Modbus RTU / TCP 帧构建与 CRC16 校验解析</h1>
+        <p>支持自动清洗空格 / <code>0x</code> / 逗号，输出小端线序 CRC16（Modbus 标准低字节在前），并一键解码 Int16 / UInt16 / Int32 / UInt32 / Float32 四种字节序。</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>A. 请求帧构建器（自动补 CRC16）</h2>
+          <div class="form-grid">
+            <label>从站地址 (1–247)
+              <input id="mbSlave" type="number" min="1" max="247" value="1" />
+            </label>
+            <label>功能码 (FC)
+              <select id="mbFunc">
+                <option value="3" selected>03 · 读保持寄存器 (4x)</option>
+                <option value="4">04 · 读输入寄存器 (3x)</option>
+                <option value="1">01 · 读线圈 (0x)</option>
+                <option value="2">02 · 读离散输入 (1x)</option>
+                <option value="5">05 · 写单个线圈</option>
+                <option value="6">06 · 写单个保持寄存器</option>
+              </select>
+            </label>
+            <label>地址表示法
+              <select id="mbAddrMode">
+                <option value="0" selected>0 基协议地址 (如 0x0000)</option>
+                <option value="40001">PLC 1 基地址 (如 40001 → 0)</option>
+              </select>
+            </label>
+            <label>起始地址
+              <input id="mbAddr" type="number" min="0" max="65535" value="0" />
+            </label>
+            <label id="mbQtyLabel">寄存器 / 线圈数量
+              <input id="mbQty" type="number" min="1" max="125" value="2" />
+            </label>
+            <label>事务 ID (Modbus TCP)
+              <input id="mbTxId" type="number" min="0" max="65535" value="1" />
+            </label>
+          </div>
+          <div class="btn-row">
+            <button id="btnBuildMb" class="btn btn-primary" type="button">生成请求帧</button>
+            <button class="btn btn-ghost copy-btn" data-copy="mbRtuOut" type="button">复制 RTU 帧</button>
+            <button class="btn btn-ghost copy-btn" data-copy="mbTcpOut" type="button">复制 TCP 帧</button>
+          </div>
+          <div class="output-group">
+            <div class="out-label">Modbus RTU 帧（含 CRC16 低字节在前）</div>
+            <pre id="mbRtuOut" class="code-box"></pre>
+            <div class="out-label">Modbus TCP 帧（MBAP 7 字节头 + PDU）</div>
+            <pre id="mbTcpOut" class="code-box"></pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>B. 任意 HEX 报文 CRC16 计算与解析</h2>
+          <label>输入 HEX 字节串（带或不带 CRC 均可）
+            <textarea id="mbHexIn" rows="3" placeholder="例：01 03 00 00 00 02 或 01 03 04 42 28 00 00">01 03 04 42 28 00 00 6E 43</textarea>
+          </label>
+          <div class="btn-row">
+            <button id="btnCalcCrc" class="btn btn-primary" type="button">计算 CRC16 & 解析数据</button>
+            <button id="btnPresetReq" class="btn btn-ghost" type="button">示例：读请求</button>
+            <button id="btnPresetFloat" class="btn btn-ghost" type="button">示例：Float32 42.0</button>
+            <button id="btnPresetErr" class="btn btn-ghost" type="button">示例：异常帧</button>
+          </div>
+          <div id="mbParseSummary" class="result-banner muted">点击按钮或修改输入即可实时计算。</div>
+          <div class="table-wrap">
+            <table class="data-table" id="mbDecodeTable">
+              <thead>
+                <tr><th>指标 / 字节序</th><th>解析值</th><th>说明</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <article class="seo-notes card">
+        <h3>现场高频踩坑提醒：地址差 1 与 Float32 字节序</h3>
+        <p>① <strong>PLC 40001 与协议地址 0x0000</strong>：仪表手册写 <code>40001</code>，实际 RTU 报文发送的地址是 <code>0x0000</code>；若写 <code>40002</code> 则发 <code>0x0001</code>。</p>
+        <p>② <strong>CRC16 字节顺序</strong>：Modbus RTU 标准为多项式 <code>0xA001</code>（反向 <code>0x8005</code>）、初值 <code>0xFFFF</code>，线上发送时<strong>低字节在前、高字节在后</strong>。</p>
+        <p>③ <strong>Float32 / Int32 四种序</strong>：大端 <code>ABCD</code>、字交换 <code>CDAB</code>（西门子/部分国产表常用）、字节交换 <code>BADC</code>、小端 <code>DCBA</code>。</p>
+      </article>
+    </section>
+
+    <!-- TOOL 2: Register Map to JSON / Node-RED -->
+    <section id="panel-mapper" class="panel" aria-label="Modbus 点位表转换器">
+      <div class="panel-head">
+        <h1>Modbus 点位表批量转 JSON / Node-RED Flow</h1>
+        <p>直接从 Excel 复制粘贴（制表符 TSV 或逗号 CSV），自动生成结构化 JSON 配置与可导入的 Node-RED 解析节点，自动检测 1 基地址与 32 位寄存器重叠。</p>
+      </div>
+
+      <div class="card">
+        <div class="toolbar">
+          <div class="form-inline">
+            <label>设备名称 <input id="mapDevice" type="text" value="电表_01" /></label>
+            <label>从站 ID <input id="mapSlave" type="number" min="1" max="247" value="1" /></label>
+            <label>字节序
+              <select id="mapEndian">
+                <option value="ABCD" selected>ABCD (大端)</option>
+                <option value="CDAB">CDAB (字交换)</option>
+                <option value="BADC">BADC (字节交换)</option>
+                <option value="DCBA">DCBA (小端)</option>
+              </select>
+            </label>
+            <label>地址自动减 40001
+              <select id="mapNormalize">
+                <option value="auto" selected>智能识别 (≥40001 自动转)</option>
+                <option value="none">保持原样 (0 基)</option>
+                <option value="minus1">全部减 1 (1 基)</option>
+              </select>
+            </label>
+          </div>
+          <div class="btn-row">
+            <button id="btnLoadSampleCsv" class="btn btn-ghost" type="button">载入示例点位表</button>
+            <button id="btnConvertMap" class="btn btn-primary" type="button">立即转换</button>
+          </div>
+        </div>
+
+        <label>粘贴 CSV / TSV 点位表（列顺序：<code>名称, 地址, 类型, 缩放系数, 单位, 功能码(可选,默认3)</code>）
+          <textarea id="mapInput" rows="7" placeholder="名称,地址,类型,缩放系数,单位,功能码">A相电压,40001,uint16,0.1,V,3
+B相电压,40002,uint16,0.1,V,3
+有功总功率,40003,float32,1,kW,3
+正向总电能,40005,uint32,0.01,kWh,3
+运行状态,0,bool,1,,1</textarea>
+        </label>
+
+        <div id="mapWarnings" class="warnings"></div>
+
+        <div class="grid-2">
+          <div>
+            <div class="out-head">
+              <span class="out-label">标准 JSON 点位配置</span>
+              <div>
+                <button class="btn btn-ghost btn-sm copy-btn" data-copy="mapJsonOut" type="button">复制</button>
+                <button id="btnDlJson" class="btn btn-ghost btn-sm" type="button">下载 .json</button>
+              </div>
+            </div>
+            <pre id="mapJsonOut" class="code-box tall"></pre>
+          </div>
+          <div>
+            <div class="out-head">
+              <span class="out-label">Node-RED Flow（含 Modbus 解析 Function 节点）</span>
+              <div>
+                <button class="btn btn-ghost btn-sm copy-btn" data-copy="mapNrOut" type="button">复制</button>
+                <button id="btnDlNr" class="btn btn-ghost btn-sm" type="button">下载 flow.json</button>
+              </div>
+            </div>
+            <pre id="mapNrOut" class="code-box tall"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOOL 3: 4G/5G Bands & Antenna Selection -->
+    <section id="panel-bands" class="panel" aria-label="4G 5G 频段与天线选型">
+      <div class="panel-head">
+        <h1>4G / 5G 公开频段表与天线选型 / FSPL 速查</h1>
+        <p>数据基于公开 3GPP TS 36.101 / TS 38.101 及主流运营商公开频率分配，帮助快速核对现场信号覆盖、穿透力与天线选型。</p>
+      </div>
+
+      <div class="card">
+        <div class="toolbar">
+          <div class="form-inline">
+            <label>制式
+              <select id="bandGen">
+                <option value="all" selected>全部 (4G + 5G)</option>
+                <option value="4G">4G LTE</option>
+                <option value="5G">5G NR</option>
+              </select>
+            </label>
+            <label>运营商 / 地区
+              <select id="bandCarrier">
+                <option value="all" selected>全部</option>
+                <option value="移动">中国移动</option>
+                <option value="联通">中国联通</option>
+                <option value="电信">中国电信</option>
+                <option value="广电">中国广电</option>
+                <option value="海外">海外常见</option>
+              </select>
+            </label>
+            <label>关键词
+              <input id="bandSearch" type="text" placeholder="如 B3 / N78 / 700M" />
+            </label>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="bandTable">
+            <thead>
+              <tr>
+                <th>制式 / 频段</th>
+                <th>频率范围 (MHz)</th>
+                <th>波长 λ</th>
+                <th>常见归属</th>
+                <th>穿透力</th>
+                <th>推荐天线形态</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>自由空间路径损耗 (FSPL) 与天线选型建议</h2>
+        <div class="form-grid">
+          <label>工作频率 (MHz)
+            <input id="fsplFreq" type="number" min="100" max="60000" value="900" />
+          </label>
+          <label>收发距离 (km)
+            <input id="fsplDist" type="number" min="0.01" max="100" step="0.1" value="1" />
+          </label>
+          <label>发射功率 (dBm)
+            <input id="fsplTx" type="number" min="-10" max="50" value="23" />
+          </label>
+          <label>总天线增益 (Tx+Rx dBi)
+            <input id="fsplGain" type="number" min="0" max="40" value="5" />
+          </label>
+        </div>
+        <div id="fsplOut" class="result-banner"></div>
+        <p class="hint">公式：FSPL(dB) = 32.44 + 20·log10(f_MHz) + 20·log10(d_km)。实际工业现场（金属电柜/混凝土墙/林木）需额外预留 10–30 dB 阴影衰落余量。</p>
+      </div>
+    </section>
+
+    <!-- TOOL 4: Public APN Quick Lookup -->
+    <section id="panel-apn" class="panel" aria-label="公共物联网 APN 速查">
+      <div class="panel-head">
+        <h1>全球常见公共 / 物联网 APN 速查</h1>
+        <p>仅收录公开标准 APN，专网 VPDN / 行业定制卡请以运营商开卡单为准。</p>
+      </div>
+      <div class="card">
+        <div class="toolbar">
+          <div class="form-inline">
+            <label>搜索国家 / 运营商 / APN
+              <input id="apnSearch" type="text" placeholder="如 cmiot / 电信 / hologram / 日本" />
+            </label>
+            <label>地区
+              <select id="apnRegion">
+                <option value="all" selected>全部地区</option>
+                <option value="中国">中国</option>
+                <option value="亚太">亚太</option>
+                <option value="欧美/全球">欧美 / 全球漫游</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="apnTable">
+            <thead>
+              <tr>
+                <th>地区</th>
+                <th>运营商 / 平台</th>
+                <th>APN</th>
+                <th>鉴权 / 备注</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOOL 5: RS485 T3.5 & DC Voltage Drop -->
+    <section id="panel-rs485" class="panel" aria-label="RS485 T3.5 与线缆压降估算">
+      <div class="panel-head">
+        <h1>RS485 串口帧时长（T1.5 / T3.5）与直流供电线损估算</h1>
+        <p>现场排查 Modbus 断帧、超时与远距离网关供电重启的必备速算。</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h2>A. 串口波特率与 Modbus RTU 间隔</h2>
+          <div class="form-grid">
+            <label>波特率 (bps)
+              <select id="rsBaud">
+                <option value="1200">1200</option>
+                <option value="2400">2400</option>
+                <option value="4800">4800</option>
+                <option value="9600" selected>9600</option>
+                <option value="19200">19200</option>
+                <option value="38400">38400</option>
+                <option value="57600">57600</option>
+                <option value="115200">115200</option>
+              </select>
+            </label>
+            <label>字符格式 (位/字节)
+              <select id="rsBits">
+                <option value="10">10 位 (8N1)</option>
+                <option value="11" selected>11 位 (8E1 / 8O1 / 8N2 · Modbus推荐)</option>
+              </select>
+            </label>
+            <label>单帧字节数
+              <input id="rsBytes" type="number" min="4" max="256" value="25" />
+            </label>
+            <label>收发器负载等级
+              <select id="rsLoad">
+                <option value="1">1 UL (标准最多 32 台)</option>
+                <option value="4">1/4 UL (最多 128 台)</option>
+                <option value="8" selected>1/8 UL (最多 256 台)</option>
+              </select>
+            </label>
+          </div>
+          <div id="rsOut" class="result-banner"></div>
+          <p class="hint">Modbus RTU 规范规定：波特率 &gt; 19200 bps 时，<code>T1.5</code> 固定取 <code>0.75 ms</code>，<code>T3.5</code> 固定取 <code>1.75 ms</code>。</p>
+        </div>
+
+        <div class="card">
+          <h2>B. 直流供电铜线压降估算（双线往返）</h2>
+          <div class="form-grid">
+            <label>电源电压 (V DC)
+              <select id="dcVolt">
+                <option value="5">5 V</option>
+                <option value="12" selected>12 V</option>
+                <option value="24">24 V</option>
+                <option value="48">48 V</option>
+              </select>
+            </label>
+            <label>负载电流 (A)
+              <input id="dcCurr" type="number" min="0.05" max="50" step="0.05" value="1.0" />
+            </label>
+            <label>单程线长 (m)
+              <input id="dcLen" type="number" min="0.5" max="500" step="0.5" value="20" />
+            </label>
+            <label>铜线截面积 (mm²)
+              <select id="dcArea">
+                <option value="0.3">0.3 mm² (~AWG22)</option>
+                <option value="0.5">0.5 mm² (~AWG20)</option>
+                <option value="0.75">0.75 mm² (~AWG18)</option>
+                <option value="1.0" selected>1.0 mm² (~AWG17)</option>
+                <option value="1.5">1.5 mm² (~AWG15)</option>
+                <option value="2.5">2.5 mm² (~AWG13)</option>
+                <option value="4.0">4.0 mm² (~AWG11)</option>
+              </select>
+            </label>
+          </div>
+          <div id="dcOut" class="result-banner"></div>
+          <p class="hint">按 20℃ 铜电阻率 ρ = 0.0175 Ω·mm²/m、双线往返 (2L) 计算；建议压降控制在电源电压 <strong>5% 以内</strong>（严禁超过 10%）。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Reserved, non-intrusive ad / resource slot -->
+    <aside class="footer-note card" aria-label="使用说明与扩展位">
+      <div class="footer-grid">
+        <div>
+          <strong>说明：</strong>IoTBench 为纯静态工具站，所有报文、点位表与参数计算均在你的浏览器本地执行，不会上传任何业务数据。频段与 APN 信息仅整理自公开标准，如有勘误欢迎反馈。
+        </div>
+        <div class="footer-links">
+          <span>部署建议：Cloudflare Pages 零成本托管</span>
+          <span>·</span>
+          <span>预留广告 / 资料位（上线备案/过审后启用）</span>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    <div class="container">© 2026 IoTBench · 面向工业物联网与边缘网关工程师</div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://iotbench.example.com/sitemap.xml
